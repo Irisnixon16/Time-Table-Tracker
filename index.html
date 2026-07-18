@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SaaS Timetable Scheduler</title>
+    <!-- Premium Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Main Style -->
+    <link rel="stylesheet" href="style.css">
+    <!-- Local Offline SheetJS -->
+    <script src="xlsx.full.min.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="brand-section">
+                <div class="logo">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                </div>
+                <h2>ChronosOpt</h2>
+            </div>
+            
+            <nav class="sidebar-nav">
+                <button id="btn-how-to-use" class="nav-item">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+                    <span>How to Use</span>
+                </button>
+                <button id="btn-download-template" class="nav-item secondary">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                    <span>Download Template</span>
+                </button>
+            </nav>
+            
+            <div class="sidebar-footer">
+                <p>Status: <span class="badge offline">Offline Mode</span></p>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Header -->
+            <header class="top-header">
+                <h1>Resource Timetable Scheduler</h1>
+                <p class="subtitle">Generate optimal assignments adhering to multi-department constraint limits.</p>
+            </header>
+
+            <!-- Dashboard Body -->
+            <div class="dashboard-grid">
+                
+                <!-- Input Panel -->
+                <section class="card config-card">
+                    <div class="card-header">
+                        <h3>Configuration & Data Input</h3>
+                    </div>
+                    
+                    <!-- File Upload Section -->
+                    <div class="upload-zone" id="drop-zone">
+                        <input type="file" id="file-input" accept=".xlsx, .xls" style="display: none;">
+                        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                        <p>Drag and drop your Excel file here or <span class="highlight">browse</span></p>
+                        <span class="file-hint">Accepts .xlsx or .xls templates</span>
+                    </div>
+
+                    <!-- Config Preview / Status -->
+                    <div id="upload-status" class="status-panel hidden">
+                        <div class="status-header">
+                            <span id="status-title">No file uploaded</span>
+                            <span class="status-indicator"></span>
+                        </div>
+                        <div class="status-body" id="status-details">
+                            Upload an Excel workbook to review and generate a schedule.
+                        </div>
+                    </div>
+                    
+                    <!-- Generate Button -->
+                    <button id="btn-generate" class="btn btn-primary" disabled>
+                        <span>Generate Schedule</span>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                    </button>
+                </section>
+
+                <!-- Workspace Area (Hidden or Empty State initially) -->
+                <section class="card results-card" id="results-area">
+                    <div class="empty-state" id="results-empty-state">
+                        <div class="empty-icon">
+                            <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line><path d="M8 14h.01"></path><path d="M12 14h.01"></path><path d="M16 14h.01"></path><path d="M8 18h.01"></path><path d="M12 18h.01"></path><path d="M16 18h.01"></path></svg>
+                        </div>
+                        <h3>No Schedule Generated Yet</h3>
+                        <p>Please download the Excel template, fill in your data, and upload it using the configuration panel.</p>
+                    </div>
+
+                    <!-- Scheduler View UI (Loaded dynamically via script) -->
+                    <div id="results-content" class="hidden">
+                        <div class="results-header">
+                            <div class="results-meta">
+                                <h3>Generated Timetable</h3>
+                                <span class="badge" id="schedule-status-badge">Feasible</span>
+                            </div>
+                            <div class="results-actions">
+                                <button id="btn-export-excel" class="btn btn-secondary">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                                    <span>Export to Excel</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- KPIs -->
+                        <div class="kpis-container">
+                            <div class="kpi-card">
+                                <span class="kpi-title">Solutions Found</span>
+                                <span class="kpi-value" id="kpi-solutions-count">1</span>
+                            </div>
+                            <div class="kpi-card">
+                                <span class="kpi-title">Total Planning Days</span>
+                                <span class="kpi-value" id="kpi-planning-days">0</span>
+                            </div>
+                            <div class="kpi-card">
+                                <span class="kpi-title">Constraint Violations</span>
+                                <span class="kpi-value" id="kpi-violations-count">0</span>
+                            </div>
+                        </div>
+
+                        <!-- Tab controls for multiple schedules / perspectives -->
+                        <div class="schedule-controls">
+                            <div class="tab-group" id="alternate-schedules-tabs">
+                                <!-- Alternate Schedule Tabs Go Here -->
+                            </div>
+                            <div class="view-toggle">
+                                <button id="btn-toggle-view" class="toggle-btn active" data-view="resource">Resource View</button>
+                                <button id="btn-toggle-view-dept" class="toggle-btn" data-view="department">Department View</button>
+                            </div>
+                        </div>
+
+                        <!-- Schedule Table -->
+                        <div class="table-responsive">
+                            <table class="schedule-table" id="main-schedule-table">
+                                <thead>
+                                    <!-- Dynamic headers -->
+                                </thead>
+                                <tbody>
+                                    <!-- Dynamic rows -->
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Violations Panel -->
+                        <div id="violations-panel" class="violations-panel hidden">
+                            <h4>Constraint Violations & Warnings</h4>
+                            <ul id="violations-list">
+                                <!-- Dynamic violations listed -->
+                            </ul>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <!-- How to Use Modal -->
+    <div id="modal-how-to-use" class="modal">
+        <div class="modal-content">
+            <span class="close-btn" id="modal-close">&times;</span>
+            <h2>How to Use ChronosOpt Scheduler</h2>
+            
+            <div class="modal-body">
+                <ol class="guide-list">
+                    <li>
+                        <strong>Download the Template:</strong> Click the "Download Template" button in the sidebar. This downloads a blank Excel spreadsheet with the correct schema already set up.
+                    </li>
+                    <li>
+                        <strong>Fill Out the Data:</strong>
+                        <ul>
+                            <li><strong>General Settings:</strong> Set the start and end date of the schedule.</li>
+                            <li><strong>Resources:</strong> List the people (e.g. Doctors) with their min and max hours for the planning period.</li>
+                            <li><strong>Departments:</strong> List the departments, courses, or tasks with their target coverage hours.</li>
+                            <li><strong>Availability & Off-days:</strong> Specify any specific day assignments or absences (default is Sat/Sun off).</li>
+                            <li><strong>Mappings:</strong> Connect resources to departments, defining their min/max serving days.</li>
+                        </ul>
+                    </li>
+                    <li>
+                        <strong>Upload and Validate:</strong> Drag the file to the upload zone or browse to select it. The system automatically performs a integrity check. If columns or data rows have invalid constraints, a list of error locations (sheet name, row, column) will be displayed.
+                    </li>
+                    <li>
+                        <strong>Generate and Evaluate:</strong> Click "Generate Schedule". The solver will run. If a conflict-free schedule is found, it will render. If conflicts exist, a minimal violation solution will be shown with red-highlighted warnings explaining which constraints were relaxed.
+                    </li>
+                    <li>
+                        <strong>Explore and Export:</strong> Switch views (Resource-oriented or Department-oriented), browse alternate valid schedules (if multiple exist), and download the completed timetable as a formatted spreadsheet.
+                    </li>
+                </ol>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
